@@ -17,9 +17,9 @@
   const fmtK = (n) => { n = Math.round(n); if (n >= 10000) return Math.round(n / 1000) + 'k'; if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k'; return String(n); };
   const round1 = (n) => round(n, 1);
   const ICN = {
-    utensils: '<svg class="icn" viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 2 2v10M6 3v5M9 3v5M8 8V3"/><path d="M16 3c-1.4 0-2.6 2-2.6 5S14.6 13 16 13v8"/></svg>',
-    x: '<svg class="icn" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-    plate: '<svg class="icn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>',
+    utensils: '<svg class="icn" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 2 2v10M6 3v5M9 3v5M8 8V3"/><path d="M16 3c-1.4 0-2.6 2-2.6 5S14.6 13 16 13v8"/></svg>',
+    x: '<svg class="icn" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    plate: '<svg class="icn" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg>',
   };
 
   function toast(msg, ms = 1900) {
@@ -403,7 +403,7 @@
     const off = c * (1 - p);
     const cx = size / 2;
     track = track || 'rgba(255,255,255,0.09)';
-    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block">
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block" aria-hidden="true" focusable="false">
       <circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${track}" stroke-width="${stroke}"/>
       <circle class="ring-prog" cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round"
         stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" data-from="${c.toFixed(2)}"
@@ -797,7 +797,7 @@
       </div>
       <div style="display:flex;align-items:flex-start;gap:2px">
         <div class="imac"><div class="ic2 num">${fmtInt(mac.kcal)}</div><div class="ip num">${round(mac.protein)}g P</div></div>
-        <button class="idel" data-rm="${it.key}">${ICN.x}</button>
+        <button class="idel" data-rm="${it.key}" aria-label="Remove ${escapeHtml(it.food ? it.food.names[0] : 'item')}">${ICN.x}</button>
       </div>
     </div>`;
   }
@@ -1108,7 +1108,7 @@ Estimate realistic gram weights from visual portion size. kcal/protein/carb/fat 
   // ---------------------------------------------------------------------------
   function showScreen(name) {
     ['today', 'stats', 'settings'].forEach(s => el('screen-' + s).classList.toggle('hidden', s !== name));
-    $$('.nav .tab').forEach(t => t.classList.toggle('active', t.dataset.screen === name));
+    $$('.nav .tab').forEach(t => { const on = t.dataset.screen === name; t.classList.toggle('active', on); if (t.dataset.screen) t.setAttribute('aria-current', on ? 'page' : 'false'); });
     if (name === 'today') renderToday();
     if (name === 'stats') renderStats();
     if (name === 'settings') renderSettings();

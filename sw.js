@@ -1,6 +1,6 @@
 /* SHAPED service worker — offline shell with stale-while-revalidate so updated
  * app.js/db.js refresh on the next launch instead of being cached forever. */
-const CACHE = 'shaped-v3';
+const CACHE = 'shaped-v4';
 const CORE = ['./', './index.html', './app.js', './db.js', './manifest.webmanifest'];
 const OPTIONAL = ['./icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 
