@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>SHAPED</title>
+  <meta name="description" content="Snap your plate, log your food, track your deficit. Get shaped." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'none'" />
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0A0A0A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SHAPED" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" href="icons/icon-180.png" />
+
+  <style>
+    :root {
+      /* surfaces */
+      --bg: #0A0A0A;
+      --surface: #141416;
+      --surface-2: #1B1B1E;
+      --line: rgba(255,255,255,0.07);
+      --line-2: rgba(255,255,255,0.12);
+      /* text */
+      --text: #F4F4F5;
+      --muted: #9A9AA1;
+      --faint: #6A6A71;
+      /* one disciplined accent */
+      --accent: #FF6A3C;
+      --accent-ink: #160B05;
+      --accent-press: #E85A30;
+      /* metrics (muted, equal weight) */
+      --protein: #5FBF92;
+      --sleep: #8B8BD0;
+      --steps: #5EA8CC;
+      --good: #5FBF92;
+      --bad: #E5484D;
+      --carb: #C7A23A;
+      --fat: #C77DA0;
+
+      --r-lg: 20px;
+      --r-md: 14px;
+      --r-sm: 10px;
+      --nav-h: 60px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      font-synthesis: none;
+      -webkit-text-size-adjust: 100%;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px; line-height: 1.45; min-height: 100dvh;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    input, select, textarea { font-family: inherit; font-size: 16px; color: var(--text); }
+    h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.02em; }
+    svg { display: block; }
+    .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+    .muted { color: var(--muted); }
+    .hidden { display: none !important; }
+
+    .app { max-width: 480px; margin: 0 auto; padding: 0 20px;
+      padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 28px);
+      padding-top: calc(var(--safe-top) + 10px); }
+
+    /* ---------- header ---------- */
+    .topbar { display: flex; align-items: center; justify-content: space-between; height: 44px; margin-bottom: 6px; }
+    .brand { font-weight: 600; letter-spacing: 0.34em; font-size: 14px; color: var(--text); padding-left: 2px; }
+    .brand .acc { color: var(--accent); }
+    .date-nav { display: flex; align-items: center; gap: 2px; }
+    .date-nav button { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: var(--muted); }
+    .date-nav button:active { background: var(--surface); }
+    .date-nav .date-label { min-width: 92px; text-align: center; font-weight: 500; font-size: 14px; color: var(--text); }
+    .icn { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .idel .icn { width: 16px; height: 16px; stroke-width: 2; }
+
+    /* ---------- hero ring ---------- */
+    .hero { text-align: center; padding: 8px 0 2px; }
+    .hero-ring-wrap { position: relative; width: 232px; height: 232px; margin: 4px auto; }
+    .hero-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .hero-center .big { font-size: 52px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+    .hero-center .big.over { color: var(--bad); }
+    .hero-center .unit { font-size: 13px; color: var(--muted); margin-top: 8px; letter-spacing: 0.02em; }
+    .hero-center .sub { font-size: 12px; color: var(--faint); margin-top: 4px; }
+
+    .macro-row { display: flex; justify-content: center; gap: 26px; margin-top: 18px; }
+    .macro { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .macro .mv { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+    .macro .ml { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.08em; display: flex; align-items: center; gap: 5px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+
+    /* ---------- secondary rings (de-nested, flat) ---------- */
+    .rings-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; margin-top: 22px; }
+    .mini { background: var(--bg); padding: 16px 6px 14px; text-align: center; }
+    .mini-ring { width: 58px; height: 58px; margin: 0 auto 9px; position: relative; }
+    .mini-ring .mc { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+    .mini .label { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.07em; }
+    .mini .val { font-size: 13px; font-weight: 600; margin-top: 3px; letter-spacing: -0.01em; }
+
+    /* ---------- stat strip ---------- */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; margin-top: 14px; }
+    .stat { background: var(--bg); padding: 16px; }
+    .stat .k { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.07em; }
+    .stat .v { font-size: 26px; font-weight: 600; margin-top: 6px; letter-spacing: -0.03em; }
+    .stat .v small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+    .stat .sub { font-size: 12px; color: var(--faint); margin-top: 4px; }
+    .v.good { color: var(--good); } .v.bad { color: var(--bad); }
+
+    /* ---------- quick log ---------- */
+    .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+    .quick button { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 8px; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+    .quick button:active { background: var(--surface-2); }
+    .quick .qi { color: var(--muted); height: 20px; }
+    .quick .qk { font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
+    .quick .qv { font-size: 14px; font-weight: 600; }
+
+    /* ---------- section / meals ---------- */
+    .section-title { display: flex; align-items: center; justify-content: space-between; margin: 26px 2px 12px; }
+    .section-title h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+    .meal { display: flex; gap: 13px; align-items: center; padding: 13px 2px; border-bottom: 1px solid var(--line); }
+    .meal:last-child { border-bottom: none; }
+    .meal .thumb { width: 46px; height: 46px; border-radius: 11px; object-fit: cover; background: var(--surface); flex: 0 0 auto; display: grid; place-items: center; color: var(--faint); border: 1px solid var(--line); }
+    .meal .thumb .icn { width: 20px; height: 20px; }
+    .meal .mbody { flex: 1; min-width: 0; }
+    .meal .mname { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meal .mmeta { font-size: 12px; color: var(--faint); margin-top: 2px; }
+    .meal .mcal { text-align: right; flex: 0 0 auto; }
+    .meal .mcal .c { font-weight: 600; font-size: 16px; letter-spacing: -0.02em; }
+    .meal .mcal .p { font-size: 12px; color: var(--protein); font-weight: 500; margin-top: 1px; }
+    .meal .idel { color: var(--faint); padding: 6px 0 6px 10px; }
+    .meal .idel:active { color: var(--text); }
+    .empty { text-align: center; color: var(--faint); padding: 40px 10px; }
+    .empty .e-ic { color: var(--line-2); margin-bottom: 12px; }
+    .empty .e-ic .icn { width: 34px; height: 34px; margin: 0 auto; stroke-width: 1.5; }
+    .empty .e-t { color: var(--muted); font-size: 14px; }
+    .empty .e-s { font-size: 13px; margin-top: 4px; }
+
+    /* ---------- buttons ---------- */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 15px; border-radius: var(--r-md); font-weight: 600; font-size: 15px; letter-spacing: -0.01em; transition: background .12s, opacity .12s; }
+    .btn .icn { width: 18px; height: 18px; }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); }
+    .btn.primary:active { background: var(--accent-press); }
+    .btn.ghost { background: transparent; border: 1px solid var(--line-2); color: var(--text); }
+    .btn.ghost:active { background: var(--surface); }
+    .btn.danger { background: transparent; color: var(--bad); border: 1px solid rgba(229,72,77,0.35); }
+    .btn.sm { width: auto; padding: 9px 14px; font-size: 13px; border-radius: var(--r-sm); }
+    .btn[disabled] { opacity: 0.45; pointer-events: none; }
+
+    /* ---------- forms ---------- */
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; margin-bottom: 14px; }
+    .card h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); margin-bottom: 14px; font-weight: 600; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+    .input, select.input, textarea.input { width: 100%; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: 13px 14px; outline: none; transition: border-color .12s; }
+    .input:focus { border-color: var(--accent); }
+    textarea.input { resize: vertical; min-height: 100px; line-height: 1.5; }
+    .hint { font-size: 12px; color: var(--faint); margin-top: 7px; line-height: 1.45; }
+    .seg { display: flex; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: 3px; gap: 3px; }
+    .seg button { flex: 1; padding: 10px; border-radius: 8px; font-weight: 500; font-size: 14px; color: var(--muted); transition: background .12s, color .12s; }
+    .seg button.active { background: var(--surface-2); color: var(--text); }
+
+    .divider { height: 1px; background: var(--line); margin: 16px 0; }
+    .kv { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
+    .kv:last-child { border-bottom: none; }
+    .kv .vv { font-weight: 600; letter-spacing: -0.01em; }
+    .warnbox { background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: 13px 15px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* ---------- bottom nav ---------- */
+    .nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--nav-h) + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
+      background: rgba(10,10,10,0.72); backdrop-filter: blur(20px) saturate(1.2); -webkit-backdrop-filter: blur(20px) saturate(1.2);
+      border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-around; z-index: 50; }
+    .nav .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--faint); font-size: 10px; font-weight: 500; letter-spacing: 0.02em; width: 60px; transition: color .12s; }
+    .nav .tab .icn { width: 22px; height: 22px; stroke-width: 1.7; }
+    .nav .tab.active { color: var(--text); }
+    .nav .add-btn { width: 52px; height: 52px; border-radius: 16px; margin-top: -16px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+    .nav .add-btn .icn { width: 24px; height: 24px; stroke-width: 2.2; }
+    .nav .add-btn:active { background: var(--accent-press); }
+
+    /* ---------- sheet ---------- */
+    .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100; opacity: 0; pointer-events: none; transition: opacity .22s ease; }
+    .sheet-overlay.open { opacity: 1; pointer-events: auto; }
+    .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 101; background: var(--bg); border-top-left-radius: 24px; border-top-right-radius: 24px; border-top: 1px solid var(--line-2);
+      max-width: 480px; margin: 0 auto; max-height: 94dvh; display: flex; flex-direction: column;
+      transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+    .sheet.open { transform: translateY(0); }
+    .sheet-grip { width: 36px; height: 4px; border-radius: 3px; background: var(--line-2); position: absolute; top: 8px; left: 50%; transform: translateX(-50%); }
+    .sheet-head { padding: 18px 20px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .sheet-head strong { font-size: 15px; font-weight: 600; }
+    .sheet-body { overflow-y: auto; padding: 18px 20px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .sheet-foot { padding: 12px 20px calc(14px + var(--safe-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+    .link { color: var(--muted); font-size: 14px; font-weight: 500; }
+    .link.accent { color: var(--accent); }
+
+    .photo-area { position: relative; border: 1px solid var(--line-2); border-radius: var(--r-lg); aspect-ratio: 16/10; display: grid; place-items: center; overflow: hidden; background: var(--surface); margin-bottom: 16px; }
+    .photo-area img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-area .ph-hint { text-align: center; color: var(--faint); }
+    .photo-area .ph-hint .icn { width: 30px; height: 30px; margin: 0 auto 8px; stroke-width: 1.5; }
+    .photo-area .ph-hint span { font-size: 13px; }
+    .photo-actions { position: absolute; bottom: 12px; right: 12px; display: flex; gap: 8px; }
+    .chip { background: rgba(10,10,10,0.66); backdrop-filter: blur(10px); border: 1px solid var(--line-2); border-radius: var(--r-sm); padding: 9px 13px; font-size: 13px; font-weight: 500; display: flex; gap: 7px; align-items: center; color: var(--text); }
+    .chip .icn { width: 16px; height: 16px; }
+
+    /* item rows */
+    .item { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .item.unmatched .iname { color: var(--accent); }
+    .item .iname { font-weight: 600; font-size: 14px; letter-spacing: -0.01em; }
+    .item .icontrol { display: flex; gap: 7px; align-items: center; margin-top: 9px; }
+    .item .icontrol input { width: 54px; text-align: center; background: var(--bg); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 4px; }
+    .item .icontrol select { background: var(--bg); border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 8px; max-width: 124px; color: var(--text); }
+    .item .icontrol .g { font-size: 12px; color: var(--faint); }
+    .item .imac { text-align: right; white-space: nowrap; }
+    .item .imac .ic2 { font-weight: 600; font-size: 15px; letter-spacing: -0.02em; }
+    .item .imac .ip { font-size: 12px; color: var(--protein); margin-top: 1px; }
+    .item .idel { color: var(--faint); padding: 2px 0 2px 8px; }
+    .item .idel:active { color: var(--text); }
+    .item-search { position: relative; }
+    .item-search .results { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r-md); margin-top: 6px; max-height: 210px; overflow-y: auto; box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+    .item-search .results div { padding: 12px 14px; font-size: 14px; border-bottom: 1px solid var(--line); }
+    .item-search .results div:last-child { border-bottom: none; }
+    .item-search .results div:active { background: var(--surface); }
+
+    .totebar { display: flex; align-items: center; justify-content: space-between; padding: 16px 0 4px; margin-top: 8px; border-top: 1px solid var(--line); }
+    .totebar .t-cal { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+    .totebar .t-macros { font-size: 12px; color: var(--faint); margin-top: 3px; }
+
+    /* charts */
+    .bars { display: flex; align-items: flex-end; gap: 8px; height: 128px; padding-top: 6px; }
+    .bars .bcol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; height: 100%; justify-content: flex-end; }
+    .bars .bwrap { width: 100%; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+    .bars .bar { width: 64%; border-radius: 4px; min-height: 3px; background: var(--accent); }
+    .bars .bar.under { background: var(--protein); }
+    .bars .blabel { font-size: 10px; color: var(--faint); }
+    .daylist .drow { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .daylist .drow:last-child { border-bottom: none; }
+    .daylist .dd { color: var(--muted); width: 84px; }
+    .daylist .dcal { font-weight: 600; letter-spacing: -0.01em; }
+    .badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 7px; }
+    .badge.def { background: rgba(95,191,146,0.12); color: var(--good); }
+    .badge.sur { background: rgba(229,72,77,0.12); color: var(--bad); }
+
+    .toast { position: fixed; left: 50%; transform: translateX(-50%) translateY(16px); bottom: calc(var(--nav-h) + 22px + var(--safe-bottom)); background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text);
+      padding: 12px 18px; border-radius: var(--r-md); font-weight: 500; font-size: 13.5px; z-index: 200; opacity: 0; transition: all .22s ease; box-shadow: 0 12px 36px rgba(0,0,0,0.6); pointer-events: none; max-width: 88%; text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.22); border-top-color: var(--accent-ink); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ============ TODAY ============ -->
+    <section id="screen-today">
+      <div class="topbar">
+        <div class="brand">SHAPED<span class="acc">.</span></div>
+        <div class="date-nav">
+          <button id="day-prev" aria-label="Previous day"><svg class="icn" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+          <div class="date-label num" id="day-label">Today</div>
+          <button id="day-next" aria-label="Next day"><svg class="icn" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="hero-ring-wrap" id="hero-ring"></div>
+        <div class="macro-row">
+          <div class="macro"><div class="mv num" id="pill-protein">0g</div><div class="ml"><span class="dot" style="background:var(--protein)"></span>Protein</div></div>
+          <div class="macro"><div class="mv num" id="pill-carb">0g</div><div class="ml"><span class="dot" style="background:var(--carb)"></span>Carbs</div></div>
+          <div class="macro"><div class="mv num" id="pill-fat">0g</div><div class="ml"><span class="dot" style="background:var(--fat)"></span>Fat</div></div>
+        </div>
+      </div>
+
+      <div class="rings-row">
+        <div class="mini">
+          <div class="mini-ring" id="ring-protein"></div>
+          <div class="label">Protein</div>
+          <div class="val num" id="mini-protein">0 / 0g</div>
+        </div>
+        <div class="mini">
+          <div class="mini-ring" id="ring-sleep"></div>
+          <div class="label">Sleep</div>
+          <div class="val num" id="mini-sleep">0 / 0h</div>
+        </div>
+        <div class="mini">
+          <div class="mini-ring" id="ring-steps"></div>
+          <div class="label">Steps</div>
+          <div class="val num" id="mini-steps">0 / 0</div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="k">Deficit today</div>
+          <div class="v num" id="stat-deficit">0 <small>kcal</small></div>
+          <div class="sub" id="stat-deficit-sub">vs maintenance</div>
+        </div>
+        <div class="stat">
+          <div class="k">Eaten</div>
+          <div class="v num" id="stat-eaten">0 <small>kcal</small></div>
+          <div class="sub" id="stat-eaten-sub">0 meals logged</div>
+        </div>
+      </div>
+
+      <div class="quick">
+        <button id="q-sleep"><span class="qi"><svg class="icn" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg></span><div class="qk">Sleep</div><div class="qv num" id="q-sleep-v">—</div></button>
+        <button id="q-steps"><span class="qi"><svg class="icn" viewBox="0 0 24 24"><path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/></svg></span><div class="qk">Steps</div><div class="qv num" id="q-steps-v">—</div></button>
+        <button id="q-weight"><span class="qi"><svg class="icn" viewBox="0 0 24 24"><path d="M3 13a9 9 0 0 1 18 0"/><path d="M12 13l3.4-3"/></svg></span><div class="qk">Weight</div><div class="qv num" id="q-weight-v">—</div></button>
+      </div>
+
+      <div class="section-title">
+        <h2>Meals</h2>
+        <button class="btn ghost sm" id="add-meal-inline">Add plate</button>
+      </div>
+      <div id="today-meals"></div>
+    </section>
+
+    <!-- ============ STATS ============ -->
+    <section id="screen-stats" class="hidden">
+      <div class="topbar"><div class="brand">RECAP</div></div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="k">7-day deficit</div><div class="v num" id="wk-deficit">0 <small>kcal</small></div><div class="sub">under maintenance</div></div>
+        <div class="stat"><div class="k">Est. fat loss</div><div class="v num good" id="wk-fatloss">0 <small>kg</small></div><div class="sub" id="wk-fatloss-lb">0 lb/week</div></div>
+        <div class="stat"><div class="k">Avg calories</div><div class="v num" id="wk-avgcal">0 <small>/d</small></div><div class="sub" id="wk-avgcal-sub">target 0</div></div>
+        <div class="stat"><div class="k">Avg protein</div><div class="v num" id="wk-avgpro">0 <small>g/d</small></div><div class="sub" id="wk-avgpro-sub">target 0g</div></div>
+      </div>
+
+      <div class="card">
+        <h3>Calories · last 7 days</h3>
+        <div class="bars" id="cal-bars"></div>
+        <div class="hint"><span style="color:var(--protein)">●</span> under target&nbsp;&nbsp;<span style="color:var(--accent)">●</span> over</div>
+      </div>
+
+      <div class="card" id="projection-card">
+        <h3>Projection</h3>
+        <div id="projection-body"></div>
+      </div>
+
+      <div class="card">
+        <h3>Day by day</h3>
+        <div class="daylist" id="daylist"></div>
+      </div>
+
+      <div class="card" id="weight-card">
+        <h3>Weight trend</h3>
+        <div id="weight-body"></div>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section id="screen-settings" class="hidden">
+      <div class="topbar"><div class="brand">SETTINGS</div></div>
+
+      <div class="card">
+        <h3>Your body</h3>
+        <div class="field"><label>Sex</label>
+          <div class="seg" id="seg-sex"><button data-v="male">Male</button><button data-v="female">Female</button></div>
+        </div>
+        <div class="field"><label>Age</label><input class="input num" type="number" inputmode="numeric" id="in-age" /></div>
+        <div class="field"><label>Height (cm)</label><input class="input num" type="number" inputmode="decimal" id="in-height" /></div>
+        <div class="field"><label>Weight (kg)</label><input class="input num" type="number" inputmode="decimal" id="in-weight" /></div>
+        <div class="field"><label>Activity level</label>
+          <select class="input" id="in-activity">
+            <option value="1.2">Sedentary — desk, little exercise</option>
+            <option value="1.375">Light — 1–3 workouts/week</option>
+            <option value="1.55">Moderate — 3–5 workouts/week</option>
+            <option value="1.725">Very active — 6–7 hard sessions/week</option>
+            <option value="1.9">Athlete — 2× daily training</option>
+          </select>
+          <div class="hint">Daily run/gym + 200 push-ups + 10k steps ≈ Very active.</div>
+        </div>
+        <button class="btn primary" id="save-body">Recalculate targets</button>
+      </div>
+
+      <div class="card">
+        <h3>Daily targets</h3>
+        <div class="kv"><span class="muted">Maintenance (TDEE)</span><span class="vv num" id="calc-tdee">—</span></div>
+        <div class="field" style="margin-top:14px"><label>Calorie target</label><input class="input num" type="number" inputmode="numeric" id="in-caltarget" /></div>
+        <div class="field"><label>Protein target (g)</label><input class="input num" type="number" inputmode="numeric" id="in-protarget" /></div>
+        <div class="field"><label>Sleep target (h)</label><input class="input num" type="number" inputmode="decimal" id="in-sleeptarget" /></div>
+        <div class="field"><label>Steps target</label><input class="input num" type="number" inputmode="numeric" id="in-stepstarget" /></div>
+        <div class="field"><label>Goal weight (kg)</label><input class="input num" type="number" inputmode="decimal" id="in-goalweight" placeholder="optional" /></div>
+        <button class="btn primary" id="save-targets">Save targets</button>
+      </div>
+
+      <div class="card">
+        <h3>AI photo estimate</h3>
+        <p class="hint" style="margin-top:-2px">Typing always works, offline & free. To estimate calories from a photo, add a free Google AI (Gemini) key — stored only on this device.</p>
+        <div class="field" style="margin-top:14px"><label>Google AI API key</label><input class="input" type="password" id="in-apikey" placeholder="AIza…" autocomplete="off" /></div>
+        <div class="field"><label>Vision model</label>
+          <select class="input" id="in-model">
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash — free, fast (recommended)</option>
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash — newer</option>
+            <option value="gemini-1.5-flash">Gemini 1.5 Flash — fallback</option>
+          </select>
+        </div>
+        <button class="btn ghost" id="save-ai">Save AI settings</button>
+        <div class="hint">Free tier ~1M tokens/day. Get a key at <span style="color:var(--accent)">aistudio.google.com/apikey</span>. No key = the button stays hidden.</div>
+      </div>
+
+      <div class="card">
+        <h3>Your data</h3>
+        <p class="hint" style="margin-top:-2px">Stored locally on this device. Back it up regularly.</p>
+        <div style="display:flex; gap:10px; margin-top:12px">
+          <button class="btn ghost sm" id="export-data">Export backup</button>
+          <button class="btn ghost sm" id="import-data">Import</button>
+        </div>
+        <input type="file" id="import-file" accept=".json,application/json" class="hidden" />
+        <div class="divider"></div>
+        <button class="btn danger sm" id="reset-data">Erase all data</button>
+      </div>
+
+      <div class="card">
+        <h3>About</h3>
+        <p class="hint" style="margin-top:-2px">SHAPED — personal calorie & deficit tracker. Estimates are guidance, not medical advice.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ NAV ============ -->
+  <nav class="nav">
+    <button class="tab active" data-screen="today"><svg class="icn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/></svg>Today</button>
+    <button class="tab" data-screen="stats"><svg class="icn" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Stats</button>
+    <button class="add-btn" id="nav-add" aria-label="Add plate"><svg class="icn" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+    <button class="tab" data-screen="settings"><svg class="icn" viewBox="0 0 24 24"><path d="M5 21v-7M5 10V3M12 21v-9M12 8V3M19 21v-5M19 12V3"/><path d="M3 14h4M10 8h4M17 16h4"/></svg>Settings</button>
+    <button class="tab" style="visibility:hidden" aria-hidden="true"></button>
+  </nav>
+
+  <!-- ============ ADD SHEET ============ -->
+  <div class="sheet-overlay" id="sheet-overlay"></div>
+  <div class="sheet" id="add-sheet">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head">
+      <button class="link" id="sheet-cancel">Cancel</button>
+      <strong id="sheet-title">New plate</strong>
+      <button class="link" id="sheet-clear">Clear</button>
+    </div>
+    <div class="sheet-body">
+      <div class="photo-area" id="photo-area">
+        <div class="ph-hint" id="ph-hint"><svg class="icn" viewBox="0 0 24 24"><path d="M14.5 4h-5L8 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-4l-1.5-2Z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Snap or pick your plate</span></div>
+        <img id="photo-img" class="hidden" alt="plate" />
+        <div class="photo-actions">
+          <label class="chip"><svg class="icn" viewBox="0 0 24 24"><path d="M14.5 4h-5L8 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-4l-1.5-2Z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera<input type="file" id="cam-input" accept="image/*" capture="environment" class="hidden"></label>
+          <label class="chip"><svg class="icn" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-4.5-4.5L5 21"/></svg>Library<input type="file" id="lib-input" accept="image/*" class="hidden"></label>
+        </div>
+      </div>
+
+      <button class="btn ghost hidden" id="btn-ai" style="margin-bottom:14px"><svg class="icn" viewBox="0 0 24 24"><path d="M12 3l1.7 4.6L18.5 9l-4.8 1.4L12 15l-1.7-4.6L5.5 9l4.8-1.4L12 3Z"/></svg>Estimate from photo</button>
+
+      <div class="field">
+        <label>Plate name</label>
+        <input class="input" id="meal-name" placeholder="e.g. Post-workout chicken & rice" />
+      </div>
+      <div class="field">
+        <label>What's in it — one item per line</label>
+        <textarea class="input" id="ingredients" placeholder="1 tbsp olive oil&#10;3 eggs&#10;200g chicken breast&#10;1 cup rice"></textarea>
+        <div class="hint">Quantity + food (“150g chicken”, “2 eggs”, “1 cup rice”). Analyze, then fix anything.</div>
+      </div>
+      <button class="btn ghost" id="btn-analyze" style="margin-bottom:8px">Analyze ingredients</button>
+
+      <div id="add-items"></div>
+
+      <div class="totebar hidden" id="totebar">
+        <div>
+          <div class="t-cal num"><span id="tote-cal">0</span> kcal</div>
+          <div class="t-macros num">P <span id="tote-p">0</span>g · C <span id="tote-c">0</span>g · F <span id="tote-f">0</span>g</div>
+        </div>
+        <button class="btn ghost sm" id="add-blank-item">+ item</button>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn primary" id="btn-save-meal">Save plate</button>
+    </div>
+  </div>
+
+  <!-- quick-log sheet -->
+  <div class="sheet-overlay" id="qlog-overlay"></div>
+  <div class="sheet" id="qlog-sheet">
+    <div class="sheet-grip"></div>
+    <div class="sheet-head"><button class="link" id="qlog-cancel">Cancel</button><strong id="qlog-title">Log</strong><span style="width:48px"></span></div>
+    <div class="sheet-body">
+      <div class="field"><label id="qlog-label">Value</label><input class="input num" id="qlog-input" type="number" inputmode="decimal" min="0" /></div>
+    </div>
+    <div class="sheet-foot"><button class="btn primary" id="qlog-save">Save</button></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
