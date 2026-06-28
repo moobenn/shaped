@@ -560,13 +560,16 @@
     el('wk-avgpro').innerHTML = (loggedDays ? fmtInt(sumPro / loggedDays) : '0') + ' <small>g/d</small>';
     el('wk-avgpro-sub').textContent = 'target ' + state.settings.proteinTarget + 'g';
 
-    // bar chart
-    const maxCal = Math.max(target, ...perDay.map(d => d.t.kcal), 1);
-    el('cal-bars').innerHTML = perDay.map(d => {
+    // bar chart with a dashed target reference line
+    const maxCal = Math.max(target * 1.15, ...perDay.map(d => d.t.kcal), 1);
+    const bars = perDay.map(d => {
+      const cls = d.t.kcal <= 0 ? 'empty' : (d.t.kcal <= target ? 'under' : '');
       const h = d.t.kcal > 0 ? clamp((d.t.kcal / maxCal) * 100, 3, 100) : 2;
-      const under = d.t.kcal > 0 && d.t.kcal <= target;
-      return `<div class="bcol"><div class="bwrap"><div class="bar ${under ? 'under' : ''}" style="height:${h}%"></div></div><div class="blabel">${shortDay(d.k)[0]}</div></div>`;
+      return `<div class="bar2 ${cls}" style="height:${h.toFixed(1)}%"></div>`;
     }).join('');
+    const labels = perDay.map(d => `<span>${shortDay(d.k)[0]}</span>`).join('');
+    const targetPct = clamp((target / maxCal) * 100, 0, 100);
+    el('cal-bars').innerHTML = `<div class="plot"><div class="target-line" style="bottom:${targetPct.toFixed(1)}%"><span>${fmtInt(target)}</span></div>${bars}</div><div class="xlabels">${labels}</div>`;
 
     // projection
     renderProjection(avgDef);
@@ -607,7 +610,7 @@
       } else if (!goal) {
         html += `<p class="hint" style="margin-top:10px">Set a goal weight in Settings to get a target date.</p>`;
       } else if (curW && curW <= goal) {
-        html += `<div class="warnbox" style="margin-top:10px">You're at or below your goal weight 🎉 — consider a maintenance phase.</div>`;
+        html += `<div class="warnbox" style="margin-top:10px">You're at or below your goal weight — consider a maintenance phase.</div>`;
       }
       html += `<p class="hint" style="margin-top:10px">Based on your logged days × maintenance of ${fmtInt(maint)} kcal. ~7,700 kcal ≈ 1 kg of fat. Real results track your weight trend — keep logging.</p>`;
     }
@@ -624,15 +627,26 @@
     const box = el('weight-body');
     const entries = Object.keys(state.days).filter(k => state.days[k].weightKg != null).sort();
     if (entries.length < 1) {
-      box.innerHTML = `<p class="muted" style="font-size:14px">Log your weight (tap ⚖️ on Today) every few days to see your trend and verify the projection against reality.</p>`;
+      box.innerHTML = `<p class="hint" style="font-size:14px">Log your weight (tap Weight on Today) every few days to see your trend and check it against the projection.</p>`;
       return;
     }
     const first = state.days[entries[0]].weightKg;
     const last = state.days[entries[entries.length - 1]].weightKg;
     const delta = last - first;
-    box.innerHTML = `<div class="kv"><span class="muted">Latest</span><span class="vv">${round1(last)} kg</span></div>
-      <div class="kv"><span class="muted">Since first log (${humanDay(entries[0])})</span><span class="vv" style="color:${delta <= 0 ? 'var(--good)' : 'var(--bad)'}">${delta >= 0 ? '+' : ''}${round1(delta)} kg</span></div>
-      <div class="kv"><span class="muted">Logs</span><span class="vv">${entries.length}</span></div>`;
+    let spark = '';
+    if (entries.length >= 2) {
+      const ws = entries.map(k => state.days[k].weightKg);
+      const minW = Math.min(...ws), maxW = Math.max(...ws), range = (maxW - minW) || 1;
+      const W = 280, H = 60, pad = 6;
+      const pts = ws.map((w, i) => [pad + (i / (ws.length - 1)) * (W - 2 * pad), pad + (1 - (w - minW) / range) * (H - 2 * pad)]);
+      const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      const lp = pts[pts.length - 1];
+      spark = `<svg class="spark" viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true" focusable="false"><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="3" fill="var(--accent)"/></svg>`;
+    }
+    box.innerHTML = spark +
+      `<div class="kv"><span class="muted">Latest</span><span class="vv num">${round1(last)} kg</span></div>
+      <div class="kv"><span class="muted">Since first log (${humanDay(entries[0])})</span><span class="vv num" style="color:${delta <= 0 ? 'var(--good)' : 'var(--bad)'}">${delta >= 0 ? '+' : ''}${round1(delta)} kg</span></div>
+      <div class="kv"><span class="muted">Logs</span><span class="vv num">${entries.length}</span></div>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -1182,7 +1196,7 @@ Estimate realistic gram weights from visual portion size. kcal/protein/carb/fat 
     showScreen('today');
     registerSW();
     if (!checkStorage()) {
-      setTimeout(() => toast('⚠️ Storage is blocked (Private Browsing?) — your data won\'t be saved. Open in normal Safari.', 6000), 600);
+      setTimeout(() => toast('Storage is blocked (Private Browsing?) — your data won\'t be saved. Open in normal Safari.', 6000), 600);
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
